@@ -18,29 +18,14 @@ locals {
   issuer_host = local.irsa ? trimprefix(var.irsa_oidc_issuer_url, "https://") : ""
 
   groups      = "arn:${local.partition}:autoscaling:${local.region}:${local.account}:autoScalingGroup:*:autoScalingGroupName/*"
-  node_groups = "arn:${local.partition}:eks:${local.region}:${local.account}:nodegroup/${var.cluster_name}/*/*"
   owned_group = { "autoscaling:ResourceTag/kubernetes.io/cluster/${var.cluster_name}" = "owned" }
   named_group = { "autoscaling:ResourceTag/eks:cluster-name" = var.cluster_name }
-  minimum_only = {
-    "autoscaling:MinSize"                              = "false"
-    "autoscaling:MaxSize"                              = "true"
-    "autoscaling:LaunchConfigurationName"              = "true"
-    "autoscaling:LaunchTemplateVersionSpecified"       = "true"
-    "autoscaling:VPCZoneIdentifiers"                   = "true"
-    "autoscaling:InstanceTypes"                        = "true"
-    "autoscaling:ImageId"                              = "true"
-    "autoscaling:TargetCapacityTypes"                  = "true"
-    "autoscaling:CapacityReservationIds"               = "true"
-    "autoscaling:CapacityReservationResourceGroupArns" = "true"
-  }
-  minimum_tags   = { "aws:TagKeys" = ["coral.zoorik.com/original-min", "coral.zoorik.com/lowered-min"] }
-  tag_keys_given = { "aws:TagKeys" = "false" }
 
   statements = [
     {
       Sid      = "DescribeGroupsAndInstances"
       Effect   = "Allow"
-      Action   = ["autoscaling:DescribeAutoScalingInstances", "autoscaling:DescribeAutoScalingGroups", "ec2:DescribeInstances"]
+      Action   = ["autoscaling:DescribeAutoScalingInstances", "autoscaling:DescribeAutoScalingGroups", "ec2:DescribeInstances", "ec2:DescribeVolumes"]
       Resource = "*"
     },
     {
@@ -62,47 +47,6 @@ locals {
       Action    = "autoscaling:TerminateInstanceInAutoScalingGroup"
       Resource  = local.groups
       Condition = { StringEquals = local.named_group }
-    },
-    {
-      Sid       = "LowerMinimumInThisClustersGroups"
-      Effect    = "Allow"
-      Action    = "autoscaling:UpdateAutoScalingGroup"
-      Resource  = local.groups
-      Condition = { StringEquals = local.owned_group, Null = local.minimum_only }
-    },
-    {
-      Sid       = "LowerMinimumInThisClustersNodeGroups"
-      Effect    = "Allow"
-      Action    = "autoscaling:UpdateAutoScalingGroup"
-      Resource  = local.groups
-      Condition = { StringEquals = local.named_group, Null = local.minimum_only }
-    },
-    {
-      Sid       = "RecordMinimumOnThisClustersGroups"
-      Effect    = "Allow"
-      Action    = "autoscaling:CreateOrUpdateTags"
-      Resource  = local.groups
-      Condition = { StringEquals = local.owned_group, "ForAllValues:StringEquals" = local.minimum_tags, Null = local.tag_keys_given }
-    },
-    {
-      Sid       = "RecordMinimumOnThisClustersNodeGroupsByName"
-      Effect    = "Allow"
-      Action    = "autoscaling:CreateOrUpdateTags"
-      Resource  = local.groups
-      Condition = { StringEquals = local.named_group, "ForAllValues:StringEquals" = local.minimum_tags, Null = local.tag_keys_given }
-    },
-    {
-      Sid      = "LowerMinimumOfThisClustersManagedNodeGroups"
-      Effect   = "Allow"
-      Action   = ["eks:DescribeNodegroup", "eks:UpdateNodegroupConfig"]
-      Resource = local.node_groups
-    },
-    {
-      Sid       = "RecordMinimumOnThisClustersManagedNodeGroups"
-      Effect    = "Allow"
-      Action    = "eks:TagResource"
-      Resource  = local.node_groups
-      Condition = { "ForAllValues:StringEquals" = local.minimum_tags, Null = local.tag_keys_given }
     },
   ]
 }
@@ -144,7 +88,7 @@ resource "aws_iam_role_policy" "node_removal" {
   role = aws_iam_role.agent.name
   policy = jsonencode({
     Version   = "2012-10-17"
-    Statement = slice(local.statements, 0, var.lower_minimums ? 10 : 4)
+    Statement = local.statements
   })
 }
 
