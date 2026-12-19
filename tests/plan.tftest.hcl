@@ -191,7 +191,6 @@ run "guard_off_gives_no_registry_right" {
   variables {
     guard_enabled  = false
     app_registries = ["123456789012.dkr.ecr.ap-south-1.amazonaws.com"]
-    guard_registry = "123456789012.dkr.ecr.ap-south-1.amazonaws.com"
   }
 
   assert {
@@ -205,7 +204,7 @@ run "guard_off_gives_no_registry_right" {
   }
 }
 
-run "chart_installs_last_with_guard_values_and_the_token_write_only" {
+run "chart_is_pinned_and_gets_guard_values_with_no_token_in_the_plan" {
   command = plan
 
   assert {
@@ -214,8 +213,9 @@ run "chart_installs_last_with_guard_values_and_the_token_write_only" {
       helm_release.agent[0].name == "coral-agent" &&
       helm_release.agent[0].namespace == "default" &&
       helm_release.agent[0].wait == true &&
-    helm_release.agent[0].timeout == 600)
-    error_message = "The chart is the pinned coral-agent from GHCR, waited on for up to 600 seconds."
+      helm_release.agent[0].timeout == 600 &&
+    helm_release.agent[0].reuse_values == true)
+    error_message = "The chart is the pinned coral-agent from GHCR, waited on for up to 600 seconds, and an upgrade keeps the values Helm holds."
   }
 
   assert {
@@ -349,7 +349,41 @@ run "a_long_cluster_name_is_cut_as_connect_cuts_it" {
   }
 }
 
-run "a_new_token_is_sent_with_a_new_revision" {
+run "a_100_character_cluster_name_is_cut_as_connect_cuts_it" {
+  command = plan
+
+  override_data {
+    target = data.aws_eks_cluster.this
+    values = {
+      arn            = "arn:aws:eks:ap-south-1:123456789012:cluster/shop-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      role_arn       = "arn:aws:iam::123456789012:role/shop-cluster-role"
+      compute_config = []
+    }
+  }
+
+  variables {
+    cluster_name = "shop-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+
+  assert {
+    condition = (aws_iam_role.agent.name == "zoorik-agent-shop-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-a6a17c87" &&
+      aws_iam_role_policy.node_removal.name == "ZoorikNodeRemoval-shop-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-dc13e9a5" &&
+    aws_iam_role_policy.guard_registry[0].name == "ZoorikGuardRegistry-shop-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b9fb68e0")
+    error_message = "At 100 characters the role is cut to 64 and the Guard policy to 128, as connect cuts them."
+  }
+
+  assert {
+    condition     = length(aws_iam_role_policy.guard_registry[0].name) == 128
+    error_message = "The Guard policy name is 128 characters, IAM's limit."
+  }
+
+  assert {
+    condition     = jsondecode(aws_iam_role_policy.node_removal.policy).Statement[3].Resource == ["arn:aws:iam::123456789012:role/KarpenterControllerRole-shop-aaaaaaaaaaaaaaaaaaaaaaaaaa-a6a17c87"]
+    error_message = "The Karpenter role name is cut to 64, as connect cuts it."
+  }
+}
+
+run "connect_token_revision_is_the_write_only_revision" {
   command = plan
 
   variables {

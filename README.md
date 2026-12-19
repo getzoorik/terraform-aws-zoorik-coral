@@ -40,11 +40,13 @@ That call plans the role, its Pod Identity association, node removal, read on it
 
 Before any change, the plan stops with the reason when:
 
+- the Guard registry is set with Guard off;
 - the Guard registry is not an ECR registry;
 - the Guard registry is not one of `app_registries`;
 - the Guard registry is in another account than the cluster;
 - `marketplace_metering` is set without IRSA;
-- `app_registries`, `listing_registries`, `karpenter_role_arns`, `connect_token` or `control_plane_url` is not in its form, or the chart is to be installed with no token.
+- `app_registries`, `listing_registries`, `karpenter_role_arns`, `irsa_oidc_issuer_url`, `connect_token` or `control_plane_url` is not in its form;
+- the chart is to be installed with no token.
 
 ## Inputs
 
@@ -56,11 +58,11 @@ Before any change, the plan stops with the reason when:
 | `guard_enabled` | bool | `true` | Installs Guard and gives the role its registry rights. |
 | `guard_registry` | string | `null` | The registry Guard pushes patched images to, `<account>.dkr.ecr.<region>.amazonaws.com[/path]`. One of `app_registries`, in the cluster's account. |
 | `app_registries` | list(string) | `[]` | The ECR registries the apps pull from. |
-| `listing_registries` | list(string) | `[]` | The ECR registries the EKS add-on's images come from, where Guard's helpers are. |
+| `listing_registries` | list(string) | `[]` | The EKS add-on's AWS Marketplace ECR registry in the cluster's region, where its images and Guard's helpers come from. |
 | `chart_install` | bool | `true` | Installs the chart. `false` when the EKS add-on installs it. |
 | `chart_version` | string | `20261218.203327.0` | The coral-agent chart version. |
 | `control_plane_url` | string | `https://app.zoorik.com` | The control plane origin the console names. |
-| `irsa_oidc_issuer_url` | string | `null` | The cluster's OIDC issuer URL. Set it to use IRSA instead of EKS Pod Identity. |
+| `irsa_oidc_issuer_url` | string | `null` | The cluster's OIDC issuer URL, `https://` and no trailing slash. Set it to use IRSA instead of EKS Pod Identity. |
 | `pod_identity_agent` | bool | `false` | Adds the `eks-pod-identity-agent` add-on. |
 | `karpenter_role_arns` | list(string) | `null` | The roles your own Karpenter controllers run as. Null means `KarpenterControllerRole-<cluster>`. Not read on EKS Auto Mode. |
 | `marketplace_metering` | bool | `false` | Attaches `AWSMarketplaceMeteringFullAccess`, for the paid EKS add-on. IRSA only. |
@@ -80,11 +82,13 @@ Before any change, the plan stops with the reason when:
 
 A token works once, within an hour of being issued. The module hands it to the chart through Helm's write-only `set_wo`, so neither the plan nor the state holds it. Declare the variable you pass it from as `ephemeral = true`, as `examples/basic` does.
 
-Later applies can keep passing the same token. To connect again with a new one, pass it and raise `connect_token_revision` by one.
+The module sends the token only when `connect_token_revision` rises, so later applies upgrade the chart with the values Helm keeps in its release, the token among them. Keep passing the same token to them. To connect again with a new one, pass it and raise `connect_token_revision` by one.
+
+Because Helm keeps the release's values, a value the module stops setting stays: moving from IRSA to EKS Pod Identity keeps the role annotation until the chart is installed again.
 
 ## With the EKS add-on
 
-The add-on installs the chart itself and cannot make IAM rights, so apply the module first, with `chart_install = false` and the add-on's registry in `listing_registries`. `connect_token` is then not needed.
+The add-on installs the chart itself and cannot make IAM rights, so apply the module first, with `chart_install = false`. Put the add-on's AWS Marketplace ECR registry in the cluster's region, where its images come from, in `listing_registries`: for example `709825985650.dkr.ecr.us-east-1.amazonaws.com` in us-east-1. `connect_token` is then not needed.
 
 - Paid add-on: set `irsa_oidc_issuer_url` and `marketplace_metering = true`. The one role holds the metering right, node removal and Guard's rights. Give the `role_arn` output to the add-on as its service account role (`--service-account-role-arn`).
 - Free add-on: leave IRSA off. The module's Pod Identity association hands the agent its role, and the add-on is given no role.
@@ -128,9 +132,11 @@ resource "aws_autoscaling_group" "apps" {
 }
 ```
 
+Connect also tags the node subnets and the cluster security group `karpenter.sh/discovery=<cluster>`, and may switch the cluster's authentication mode to `API_AND_CONFIG_MAP`. Code that manages those tags or that mode must allow them.
+
 ## Removing Coral
 
-Run `zoorikctl cluster disconnect --kube-context <context>`, then `terraform destroy`. Disconnect tells Zoorik, moves your apps off the machines Coral added, hands back what Coral changed, and uninstalls the chart last. Never destroy first: it deletes the agent's key, so Zoorik is never told and Coral's changes and machines stay behind. Patched images stay in your registry.
+Run `zoorikctl cluster disconnect --kube-context <context>`, then `terraform destroy`, which needs no `connect_token`. Disconnect tells Zoorik, moves your apps off the machines Coral added, hands back what Coral changed, and uninstalls the chart last. Never destroy first: it deletes the agent's key, so Zoorik is never told and Coral's changes and machines stay behind. Patched images stay in your registry.
 
 ---
 

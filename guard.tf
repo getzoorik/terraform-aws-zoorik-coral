@@ -6,6 +6,7 @@ locals {
   guard_account   = local.guard_host == null ? null : regex(local.ecr_host, local.guard_host)[0]
   guard_prefix    = local.guard_path == "" ? "guard/*" : "${local.guard_path}/guard/*"
   read_registries = sort(distinct(concat(var.app_registries, var.listing_registries)))
+  guard_policy    = "${var.cluster_name}-${substr(sha256(lower(local.cluster_arn)), 0, 8)}"
 
   guard_statements = [for statement in [
     {
@@ -40,7 +41,7 @@ locals {
 
 resource "aws_iam_role_policy" "guard_registry" {
   count = var.guard_enabled ? 1 : 0
-  name  = "ZoorikGuardRegistry-${var.cluster_name}-${substr(sha256(lower(local.cluster_arn)), 0, 8)}"
+  name  = length("ZoorikGuardRegistry-${local.guard_policy}") <= 128 ? "ZoorikGuardRegistry-${local.guard_policy}" : "ZoorikGuardRegistry-${substr(local.guard_policy, 0, 99)}-${substr(sha256(local.guard_policy), 0, 8)}"
   role  = aws_iam_role.agent.name
   policy = jsonencode({
     Version   = "2012-10-17"

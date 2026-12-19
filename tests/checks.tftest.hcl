@@ -31,6 +31,36 @@ run "a_guard_registry_outside_the_app_registries_stops_the_plan" {
   expect_failures = [var.guard_registry]
 }
 
+run "a_guard_registry_with_guard_off_stops_the_plan" {
+  command = plan
+
+  variables {
+    guard_enabled = false
+  }
+
+  expect_failures = [var.guard_registry]
+}
+
+run "an_irsa_issuer_with_a_trailing_slash_stops_the_plan" {
+  command = plan
+
+  variables {
+    irsa_oidc_issuer_url = "https://oidc.eks.ap-south-1.amazonaws.com/id/0123456789ABCDEF0123456789ABCDEF/"
+  }
+
+  expect_failures = [var.irsa_oidc_issuer_url]
+}
+
+run "an_irsa_issuer_without_https_stops_the_plan" {
+  command = plan
+
+  variables {
+    irsa_oidc_issuer_url = "oidc.eks.ap-south-1.amazonaws.com/id/0123456789ABCDEF0123456789ABCDEF"
+  }
+
+  expect_failures = [var.irsa_oidc_issuer_url]
+}
+
 run "a_guard_registry_of_another_account_stops_the_plan" {
   command = plan
 
@@ -82,14 +112,14 @@ run "metering_without_irsa_stops_the_plan" {
   expect_failures = [var.marketplace_metering]
 }
 
-run "the_chart_without_a_token_stops_the_plan" {
+run "without_a_token_only_the_chart_install_stops_the_plan" {
   command = plan
 
   variables {
     connect_token = null
   }
 
-  expect_failures = [var.connect_token]
+  expect_failures = [helm_release.agent]
 }
 
 run "a_token_that_is_not_a_connect_token_stops_the_plan" {

@@ -14,11 +14,6 @@ variable "connect_token" {
     condition     = var.connect_token == null || can(regex("^zoorik_v1_[0-9A-Za-z]{22}_[0-9A-Za-z_-]{43}$", var.connect_token))
     error_message = "connect_token is not a Zoorik connect token: copy it from the Connect dialog in the Zoorik console."
   }
-
-  validation {
-    condition     = var.connect_token != null || !var.chart_install
-    error_message = "connect_token is needed to install the chart: copy one from the Connect dialog in the Zoorik console, or set chart_install = false."
-  }
 }
 
 variable "connect_token_revision" {
@@ -44,6 +39,11 @@ variable "guard_registry" {
   description = "The registry Guard pushes patched images to, <account>.dkr.ecr.<region>.amazonaws.com[/path], as you pick it in Coral's console: an ECR registry of the cluster's account, one of app_registries. The role may push under guard/ there."
   type        = string
   default     = null
+
+  validation {
+    condition     = var.guard_registry == null || var.guard_enabled
+    error_message = "guard_registry is set and Guard is off: Guard pushes patched images only with guard_enabled = true, so turn Guard on or leave guard_registry out."
+  }
 
   validation {
     condition     = var.guard_registry == null || can(regex("^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com(\\.cn)?$", split("/", trim(lower(trimspace(var.guard_registry)), "/"))[0]))
@@ -110,6 +110,11 @@ variable "irsa_oidc_issuer_url" {
   description = "Set to the cluster's OIDC issuer URL to give the agent its role through IRSA instead of EKS Pod Identity. The cluster's IAM OIDC provider must already exist."
   type        = string
   default     = null
+
+  validation {
+    condition     = var.irsa_oidc_issuer_url == null || can(regex("^https://[^/\\s]+(/[^\\s]*[^/\\s])?$", var.irsa_oidc_issuer_url))
+    error_message = "irsa_oidc_issuer_url is the cluster's OIDC issuer URL as EKS shows it, https://oidc.eks.<region>.amazonaws.com/id/<id>, with no trailing slash."
+  }
 }
 
 variable "pod_identity_agent" {
