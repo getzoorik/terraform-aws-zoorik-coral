@@ -209,7 +209,7 @@ run "chart_is_pinned_and_gets_guard_values_with_no_token_in_the_plan" {
 
   assert {
     condition = (helm_release.agent[0].chart == "oci://ghcr.io/getzoorik/charts/coral-agent" &&
-      helm_release.agent[0].version == "20261219.82029.0" &&
+      helm_release.agent[0].version == "20261219.181350.0" &&
       helm_release.agent[0].name == "coral-agent" &&
       helm_release.agent[0].namespace == "default" &&
       helm_release.agent[0].wait == true &&
