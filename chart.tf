@@ -1,12 +1,11 @@
 resource "helm_release" "agent" {
-  count        = var.chart_install ? 1 : 0
-  name         = "coral-agent"
-  namespace    = "default"
-  chart        = "oci://ghcr.io/getzoorik/charts/coral-agent"
-  version      = var.chart_version
-  wait         = true
-  timeout      = 600
-  reuse_values = true
+  count     = var.chart_install ? 1 : 0
+  name      = "coral-agent"
+  namespace = "default"
+  chart     = "oci://ghcr.io/getzoorik/charts/coral-agent"
+  version   = var.chart_version
+  wait      = true
+  timeout   = 600
 
   values = [yamlencode({
     controlPlaneUrl   = var.control_plane_url

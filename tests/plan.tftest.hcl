@@ -213,9 +213,8 @@ run "chart_is_pinned_and_gets_guard_values_with_no_token_in_the_plan" {
       helm_release.agent[0].name == "coral-agent" &&
       helm_release.agent[0].namespace == "default" &&
       helm_release.agent[0].wait == true &&
-      helm_release.agent[0].timeout == 600 &&
-    helm_release.agent[0].reuse_values == true)
-    error_message = "The chart is the pinned coral-agent from GHCR, waited on for up to 600 seconds, and an upgrade keeps the values Helm holds."
+    helm_release.agent[0].timeout == 600)
+    error_message = "The chart is the pinned coral-agent from GHCR, waited on for up to 600 seconds."
   }
 
   assert {

@@ -32,21 +32,21 @@ run "install" {
   }
 }
 
-run "a_later_apply_upgrades_with_the_token_helm_holds" {
+run "a_later_change_raises_the_revision_to_send_the_token_again" {
   command = plan
 
   variables {
-    chart_version = "20270101.000000.0"
-    guard_enabled = false
+    chart_version          = "20270101.000000.0"
+    connect_token_revision = 2
   }
 
   assert {
-    condition     = helm_release.agent[0].version == "20270101.000000.0" && yamldecode(helm_release.agent[0].values[0]).guard == { enabled = false }
-    error_message = "A later apply plans the upgrade."
+    condition     = helm_release.agent[0].version == "20270101.000000.0" && helm_release.agent[0].set_wo_revision == 2
+    error_message = "The upgrade carries a revision above the installed 1, so the provider sends the token again."
   }
 
   assert {
-    condition     = helm_release.agent[0].set_wo_revision == 1 && helm_release.agent[0].reuse_values == true
-    error_message = "With the revision unchanged the token is not sent again, and Helm reuses the one in its release."
+    condition     = helm_release.agent[0].set_wo == null
+    error_message = "The token sent again stays out of the plan."
   }
 }
