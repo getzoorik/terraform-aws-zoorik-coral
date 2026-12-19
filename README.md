@@ -60,7 +60,7 @@ Before any change, the plan stops with the reason when:
 | `app_registries` | list(string) | `[]` | The ECR registries the apps pull from. |
 | `listing_registries` | list(string) | `[]` | The EKS add-on's AWS Marketplace ECR registry in the cluster's region, where its images and Guard's helpers come from. |
 | `chart_install` | bool | `true` | Installs the chart. `false` when the EKS add-on installs it. |
-| `chart_version` | string | `20261218.203327.0` | The coral-agent chart version. |
+| `chart_version` | string | `20261219.82029.0` | The coral-agent chart version. |
 | `control_plane_url` | string | `https://app.zoorik.com` | The control plane origin the console names. |
 | `irsa_oidc_issuer_url` | string | `null` | The cluster's OIDC issuer URL, `https://` and no trailing slash. Set it to use IRSA instead of EKS Pod Identity. |
 | `pod_identity_agent` | bool | `false` | Adds the `eks-pod-identity-agent` add-on. |
@@ -76,7 +76,7 @@ Before any change, the plan stops with the reason when:
 
 ## The chart version
 
-`chart_version` defaults to `20261218.203327.0`. The values the module sets, `installedBy` and `guard.enabled`, need a coral-agent chart that carries Guard, and Helm refuses them on that version. Set `chart_version` to a version whose values list them, as `helm show values oci://ghcr.io/getzoorik/charts/coral-agent --version <version>` shows.
+`chart_version` defaults to `20261219.82029.0`, the first coral-agent chart that carries Guard. The values the module sets, `installedBy` and `guard.enabled`, need that version or a later one.
 
 ## The connect token
 
