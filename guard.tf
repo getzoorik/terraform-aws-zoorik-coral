@@ -14,6 +14,12 @@ locals {
       Action   = "ecr:GetAuthorizationToken"
       Resource = "*"
     },
+    {
+      Sid      = "ReadOwnCluster"
+      Effect   = "Allow"
+      Action   = "eks:DescribeCluster"
+      Resource = local.cluster_arn
+    },
     length(local.read_registries) > 0 ? {
       Sid      = "ReadAppImages"
       Effect   = "Allow"
@@ -33,7 +39,7 @@ locals {
 }
 
 resource "aws_iam_role_policy" "guard_registry" {
-  count = var.guard_enabled && (length(local.read_registries) > 0 || local.guard_host != null) ? 1 : 0
+  count = var.guard_enabled ? 1 : 0
   name  = "ZoorikGuardRegistry-${var.cluster_name}-${substr(sha256(lower(local.cluster_arn)), 0, 8)}"
   role  = aws_iam_role.agent.name
   policy = jsonencode({

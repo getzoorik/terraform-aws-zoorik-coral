@@ -18,13 +18,13 @@ module "zoorik_coral" {
 }
 ```
 
-That call plans the role, its Pod Identity association, node removal, read on both registries, push under `guard/` in the first, and the chart. Pick the first registry in Coral's console after the apply, and Patch turns on once the agent may push there. `examples/basic` also configures the two providers.
+That call plans the role, its Pod Identity association, node removal, read on its own cluster and on both registries, push under `guard/` in the first, and the chart. Pick the first registry in Coral's console after the apply, and Patch turns on once the agent may push there. `examples/basic` also configures the two providers.
 
 ## What it makes
 
 1. The IAM role `zoorik-agent-<cluster>`, cut to 64 characters as zoorikctl cuts it, tagged `zoorik-cluster=<cluster ARN>` and `zoorik-created-by=terraform`. Only EKS Pod Identity may assume it, and only for `zoorik-agent/zoorik-agent` on this cluster: the trust checks the session tags. With `irsa_oidc_issuer_url` set, it trusts that service account through the cluster's IAM OIDC provider instead.
 2. The inline policy `ZoorikNodeRemoval-<cluster>-<hash>`. It describes Auto Scaling groups, instances and their EBS volumes; reads the instance types on offer, the zones, spot placement scores and the region's vCPU quotas; simulates its own policy and that of the role that starts the machines; and terminates instances only in this cluster's groups, those tagged `kubernetes.io/cluster/<cluster>=owned` or `eks:cluster-name=<cluster>`. It cannot launch a machine or change a group's sizes. The role that starts the machines is the cluster role on EKS Auto Mode, else `karpenter_role_arns`, else `KarpenterControllerRole-<cluster>`, the one connect creates.
-3. With Guard on, the inline policy `ZoorikGuardRegistry-<cluster>-<hash>`. It signs in to ECR (`SignInToRegistries`), reads each of `app_registries` and `listing_registries` (`ReadAppImages`), and pushes patched images under `guard/` in the Guard registry, or `<path>/guard/` when the registry names a path (`PushPatchedImages`). It cannot delete an image or a repository. With nothing to read or push, there is no policy.
+3. With Guard on, the inline policy `ZoorikGuardRegistry-<cluster>-<hash>`. It signs in to ECR (`SignInToRegistries`), describes this cluster only (`ReadOwnCluster`), reads each of `app_registries` and `listing_registries` (`ReadAppImages`), and pushes patched images under `guard/` in the Guard registry, or `<path>/guard/` when the registry names a path (`PushPatchedImages`). It cannot delete an image or a repository.
 4. The EKS Pod Identity association for `zoorik-agent/zoorik-agent`, unless IRSA.
 5. When asked: the `eks-pod-identity-agent` add-on, and `AWSMarketplaceMeteringFullAccess` on the role.
 6. Last, unless `chart_install = false`: the coral-agent chart from `oci://ghcr.io/getzoorik/charts/coral-agent`, release `coral-agent` in namespace `default`, at `chart_version`. It sets `controlPlaneUrl`, `clusterName`, `clusterResourceId`, `installedBy=terraform`, `guard.enabled` and, with IRSA, the annotation `eks.amazonaws.com/role-arn`, and passes the token write-only. The apply waits up to 10 minutes for the agent, at least 2, and fails with Helm's error if the agent is not ready.
@@ -71,6 +71,10 @@ Before any change, the plan stops with the reason when:
 | Name | Description |
 |---|---|
 | `role_arn` | The ARN of the agent's role. |
+
+## The chart version
+
+`chart_version` defaults to `20261218.203327.0`. The values the module sets, `installedBy` and `guard.enabled`, need a coral-agent chart that carries Guard, and Helm refuses them on that version. Set `chart_version` to a version whose values list them, as `helm show values oci://ghcr.io/getzoorik/charts/coral-agent --version <version>` shows.
 
 ## The connect token
 

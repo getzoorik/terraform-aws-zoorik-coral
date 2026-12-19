@@ -133,10 +133,10 @@ run "guard_reads_the_app_and_listing_registries_and_pushes_under_guard" {
 
   assert {
     condition = aws_iam_role_policy.guard_registry[0].policy == trimspace(<<-EOT
-      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Effect":"Allow","Resource":["arn:aws:ecr:ap-south-1:123456789012:repository/*","arn:aws:ecr:us-east-1:210987654321:repository/*","arn:aws:ecr:ap-south-1:709825985650:repository/*"],"Sid":"ReadAppImages"},{"Action":["ecr:InitiateLayerUpload","ecr:UploadLayerPart","ecr:CompleteLayerUpload","ecr:PutImage","ecr:CreateRepository","ecr:DescribeRepositories","ecr:DescribeImages","ecr:BatchCheckLayerAvailability","ecr:BatchGetImage","ecr:GetDownloadUrlForLayer"],"Effect":"Allow","Resource":"arn:aws:ecr:ap-south-1:123456789012:repository/team/guard/*","Sid":"PushPatchedImages"}],"Version":"2012-10-17"}
+      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":"eks:DescribeCluster","Effect":"Allow","Resource":"arn:aws:eks:ap-south-1:123456789012:cluster/shop","Sid":"ReadOwnCluster"},{"Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Effect":"Allow","Resource":["arn:aws:ecr:ap-south-1:123456789012:repository/*","arn:aws:ecr:us-east-1:210987654321:repository/*","arn:aws:ecr:ap-south-1:709825985650:repository/*"],"Sid":"ReadAppImages"},{"Action":["ecr:InitiateLayerUpload","ecr:UploadLayerPart","ecr:CompleteLayerUpload","ecr:PutImage","ecr:CreateRepository","ecr:DescribeRepositories","ecr:DescribeImages","ecr:BatchCheckLayerAvailability","ecr:BatchGetImage","ecr:GetDownloadUrlForLayer"],"Effect":"Allow","Resource":"arn:aws:ecr:ap-south-1:123456789012:repository/team/guard/*","Sid":"PushPatchedImages"}],"Version":"2012-10-17"}
     EOT
     )
-    error_message = "The Guard policy is SignInToRegistries, ReadAppImages and PushPatchedImages, byte for byte as connect writes it."
+    error_message = "The Guard policy is SignInToRegistries, ReadOwnCluster, ReadAppImages and PushPatchedImages, byte for byte as connect writes it."
   }
 }
 
@@ -150,7 +150,7 @@ run "a_guard_registry_at_its_root_pushes_under_guard" {
 
   assert {
     condition = aws_iam_role_policy.guard_registry[0].policy == trimspace(<<-EOT
-      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Effect":"Allow","Resource":["arn:aws:ecr:ap-south-1:123456789012:repository/*"],"Sid":"ReadAppImages"},{"Action":["ecr:InitiateLayerUpload","ecr:UploadLayerPart","ecr:CompleteLayerUpload","ecr:PutImage","ecr:CreateRepository","ecr:DescribeRepositories","ecr:DescribeImages","ecr:BatchCheckLayerAvailability","ecr:BatchGetImage","ecr:GetDownloadUrlForLayer"],"Effect":"Allow","Resource":"arn:aws:ecr:ap-south-1:123456789012:repository/guard/*","Sid":"PushPatchedImages"}],"Version":"2012-10-17"}
+      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":"eks:DescribeCluster","Effect":"Allow","Resource":"arn:aws:eks:ap-south-1:123456789012:cluster/shop","Sid":"ReadOwnCluster"},{"Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Effect":"Allow","Resource":["arn:aws:ecr:ap-south-1:123456789012:repository/*"],"Sid":"ReadAppImages"},{"Action":["ecr:InitiateLayerUpload","ecr:UploadLayerPart","ecr:CompleteLayerUpload","ecr:PutImage","ecr:CreateRepository","ecr:DescribeRepositories","ecr:DescribeImages","ecr:BatchCheckLayerAvailability","ecr:BatchGetImage","ecr:GetDownloadUrlForLayer"],"Effect":"Allow","Resource":"arn:aws:ecr:ap-south-1:123456789012:repository/guard/*","Sid":"PushPatchedImages"}],"Version":"2012-10-17"}
     EOT
     )
     error_message = "With no path, patched images go under guard/, as connect writes it."
@@ -166,19 +166,22 @@ run "guard_without_a_registry_only_reads" {
 
   assert {
     condition = aws_iam_role_policy.guard_registry[0].policy == trimspace(<<-EOT
-      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Effect":"Allow","Resource":["arn:aws:ecr:ap-south-1:123456789012:repository/*","arn:aws:ecr:us-east-1:210987654321:repository/*"],"Sid":"ReadAppImages"}],"Version":"2012-10-17"}
+      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":"eks:DescribeCluster","Effect":"Allow","Resource":"arn:aws:eks:ap-south-1:123456789012:cluster/shop","Sid":"ReadOwnCluster"},{"Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Effect":"Allow","Resource":["arn:aws:ecr:ap-south-1:123456789012:repository/*","arn:aws:ecr:us-east-1:210987654321:repository/*"],"Sid":"ReadAppImages"}],"Version":"2012-10-17"}
     EOT
     )
     error_message = "With no Guard registry the role signs in and reads, as connect writes it."
   }
 }
 
-run "guard_with_nothing_to_read_needs_no_policy" {
+run "guard_with_no_registry_reads_its_own_cluster" {
   command = plan
 
   assert {
-    condition     = length(aws_iam_role_policy.guard_registry) == 0
-    error_message = "With no registry to read or push to, Guard needs no cloud right, as connect finds."
+    condition = aws_iam_role_policy.guard_registry[0].policy == trimspace(<<-EOT
+      {"Statement":[{"Action":"ecr:GetAuthorizationToken","Effect":"Allow","Resource":"*","Sid":"SignInToRegistries"},{"Action":"eks:DescribeCluster","Effect":"Allow","Resource":"arn:aws:eks:ap-south-1:123456789012:cluster/shop","Sid":"ReadOwnCluster"}],"Version":"2012-10-17"}
+    EOT
+    )
+    error_message = "With no registry given, Guard's policy signs in to ECR and reads the cluster's own description, on that cluster only."
   }
 }
 
