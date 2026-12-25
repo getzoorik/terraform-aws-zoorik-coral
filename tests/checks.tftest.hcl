@@ -151,3 +151,15 @@ run "a_control_plane_with_a_path_stops_the_plan" {
 
   expect_failures = [var.control_plane_url]
 }
+
+run "threats_with_guard_off_stops_the_plan" {
+  command = plan
+
+  variables {
+    guard_enabled   = false
+    guard_registry  = null
+    threats_enabled = true
+  }
+
+  expect_failures = [var.threats_enabled]
+}
