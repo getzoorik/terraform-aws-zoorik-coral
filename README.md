@@ -61,7 +61,7 @@ Before any change, the plan stops with the reason when:
 | `app_registries` | list(string) | `[]` | The ECR registries the apps pull from. |
 | `listing_registries` | list(string) | `[]` | The EKS add-on's AWS Marketplace ECR registry in the cluster's region, where its images and Guard's helpers come from. |
 | `chart_install` | bool | `true` | Installs the chart. `false` when the EKS add-on installs it. |
-| `chart_version` | string | `20261224.162850.0` | The coral-agent chart version. |
+| `chart_version` | string | the Zoorik release's chart | The coral-agent chart version. See [The chart version](#the-chart-version). |
 | `control_plane_url` | string | `https://app.zoorik.com` | The control plane origin the console names. |
 | `irsa_oidc_issuer_url` | string | `null` | The cluster's OIDC issuer URL, `https://` and no trailing slash. Set it to use IRSA instead of EKS Pod Identity. |
 | `pod_identity_agent` | bool | `false` | Adds the `eks-pod-identity-agent` add-on. |
@@ -77,7 +77,7 @@ Before any change, the plan stops with the reason when:
 
 ## The chart version
 
-`chart_version` defaults to `20261224.162850.0`, the coral-agent chart that carries Threats. The values the module sets, `installedBy`, `guard.enabled` and `guard.threats`, need that version or a later one.
+Each Zoorik release publishes a new patch version of this module whose `chart_version` default is that release's coral-agent chart, the one Zoorik runs in production. Taking a new module version upgrades the chart, so raise `connect_token_revision` with it. The values the module sets, `installedBy`, `guard.enabled` and `guard.threats`, need chart `20261224.162850.0` or later.
 
 ## The connect token
 

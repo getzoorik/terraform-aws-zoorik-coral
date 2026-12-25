@@ -209,12 +209,12 @@ run "chart_is_pinned_and_gets_guard_values_with_no_token_in_the_plan" {
 
   assert {
     condition = (helm_release.agent[0].chart == "oci://ghcr.io/getzoorik/charts/coral-agent" &&
-      helm_release.agent[0].version == "20261224.162850.0" &&
+      helm_release.agent[0].version == var.chart_version &&
       helm_release.agent[0].name == "coral-agent" &&
       helm_release.agent[0].namespace == "default" &&
       helm_release.agent[0].wait == true &&
     helm_release.agent[0].timeout == 600)
-    error_message = "The chart is the pinned coral-agent from GHCR, waited on for up to 600 seconds."
+    error_message = "The chart is coral-agent from GHCR at the default chart_version, waited on for up to 600 seconds."
   }
 
   assert {
