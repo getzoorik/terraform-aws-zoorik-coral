@@ -13,7 +13,7 @@ resource "helm_release" "agent" {
     clusterResourceId = local.cluster_arn
     installedBy       = "terraform"
     serviceAccount    = { annotations = local.irsa ? { "eks.amazonaws.com/role-arn" = aws_iam_role.agent.arn } : {} }
-    guard             = { enabled = var.guard_enabled }
+    guard             = { enabled = var.guard_enabled, threats = var.threats_enabled }
   })]
 
   set_wo          = [{ name = "connectToken.value", value = var.connect_token }]

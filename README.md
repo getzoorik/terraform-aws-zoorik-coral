@@ -27,7 +27,7 @@ That call plans the role, its Pod Identity association, node removal, read on it
 3. With Guard on, the inline policy `ZoorikGuardRegistry-<cluster>-<hash>`. It signs in to ECR (`SignInToRegistries`), describes this cluster only (`ReadOwnCluster`), reads each of `app_registries` and `listing_registries` (`ReadAppImages`), and pushes patched images under `guard/` in the Guard registry, or `<path>/guard/` when the registry names a path (`PushPatchedImages`). It cannot delete an image or a repository.
 4. The EKS Pod Identity association for `zoorik-agent/zoorik-agent`, unless IRSA.
 5. When asked: the `eks-pod-identity-agent` add-on, and `AWSMarketplaceMeteringFullAccess` on the role.
-6. Last, unless `chart_install = false`: the coral-agent chart from `oci://ghcr.io/getzoorik/charts/coral-agent`, release `coral-agent` in namespace `default`, at `chart_version`. It sets `controlPlaneUrl`, `clusterName`, `clusterResourceId`, `installedBy=terraform`, `guard.enabled` and, with IRSA, the annotation `eks.amazonaws.com/role-arn`, and passes the token write-only. The apply waits up to 10 minutes for the agent, at least 2, and fails with Helm's error if the agent is not ready.
+6. Last, unless `chart_install = false`: the coral-agent chart from `oci://ghcr.io/getzoorik/charts/coral-agent`, release `coral-agent` in namespace `default`, at `chart_version`. It sets `controlPlaneUrl`, `clusterName`, `clusterResourceId`, `installedBy=terraform`, `guard.enabled`, `guard.threats` and, with IRSA, the annotation `eks.amazonaws.com/role-arn`, and passes the token write-only. The apply waits up to 10 minutes for the agent, at least 2, and fails with Helm's error if the agent is not ready.
 
 ## Before you apply
 
@@ -57,10 +57,11 @@ Before any change, the plan stops with the reason when:
 | `connect_token_revision` | number | `1` | Raise it by one with each new `connect_token`. |
 | `guard_enabled` | bool | `true` | Installs Guard and gives the role its registry rights. |
 | `guard_registry` | string | `null` | The registry Guard pushes patched images to, `<account>.dkr.ecr.<region>.amazonaws.com[/path]`. One of `app_registries`, in the cluster's account. |
+| `threats_enabled` | bool | `false` | Runs Threats with Guard: a sensor on each Linux node that shows an attack while it happens. |
 | `app_registries` | list(string) | `[]` | The ECR registries the apps pull from. |
 | `listing_registries` | list(string) | `[]` | The EKS add-on's AWS Marketplace ECR registry in the cluster's region, where its images and Guard's helpers come from. |
 | `chart_install` | bool | `true` | Installs the chart. `false` when the EKS add-on installs it. |
-| `chart_version` | string | `20261219.181350.0` | The coral-agent chart version. |
+| `chart_version` | string | `20261224.162850.0` | The coral-agent chart version. |
 | `control_plane_url` | string | `https://app.zoorik.com` | The control plane origin the console names. |
 | `irsa_oidc_issuer_url` | string | `null` | The cluster's OIDC issuer URL, `https://` and no trailing slash. Set it to use IRSA instead of EKS Pod Identity. |
 | `pod_identity_agent` | bool | `false` | Adds the `eks-pod-identity-agent` add-on. |
@@ -76,7 +77,7 @@ Before any change, the plan stops with the reason when:
 
 ## The chart version
 
-`chart_version` defaults to `20261219.181350.0`, the coral-agent chart whose Guard runs the patched helper images. The values the module sets, `installedBy` and `guard.enabled`, need that version or a later one.
+`chart_version` defaults to `20261224.162850.0`, the coral-agent chart that carries Threats. The values the module sets, `installedBy`, `guard.enabled` and `guard.threats`, need that version or a later one.
 
 ## The connect token
 
