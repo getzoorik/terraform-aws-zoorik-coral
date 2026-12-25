@@ -102,7 +102,7 @@ variable "chart_install" {
 variable "chart_version" {
   description = "Version of the coral-agent chart."
   type        = string
-  default     = "20261224.162850.0"
+  default     = "20261225.160824.0"
   nullable    = false
 }
 
