@@ -27,7 +27,7 @@ That call plans the role, its Pod Identity association, node removal, read on it
 3. With Guard on, the inline policy `ZoorikGuardRegistry-<cluster>-<hash>`. It signs in to ECR (`SignInToRegistries`), describes this cluster only (`ReadOwnCluster`), reads each of `app_registries` and `listing_registries` (`ReadAppImages`), and pushes patched images under `guard/` in the Guard registry, or `<path>/guard/` when the registry names a path (`PushPatchedImages`). It cannot delete an image or a repository.
 4. The EKS Pod Identity association for `zoorik-agent/zoorik-agent`, unless IRSA.
 5. When asked: the `eks-pod-identity-agent` add-on, and `AWSMarketplaceMeteringFullAccess` on the role.
-6. Last, unless `chart_install = false`: the coral-agent chart from `oci://ghcr.io/getzoorik/charts/coral-agent`, release `coral-agent` in namespace `default`, at `chart_version`. It sets `controlPlaneUrl`, `clusterName`, `clusterResourceId`, `installedBy=terraform`, `guard.enabled`, `guard.threats` and, with IRSA, the annotation `eks.amazonaws.com/role-arn`, and passes the token write-only. The apply waits up to 10 minutes for the agent, at least 2, and fails with Helm's error if the agent is not ready.
+6. Last, unless `chart_install = false`: the coral-agent chart from `oci://ghcr.io/getzoorik/charts/coral-agent`, release `coral-agent` in namespace `default`, at `chart_version`. It sets `controlPlaneUrl`, `clusterName`, `clusterResourceId`, `installedBy=terraform`, `guard.enabled`, `guard.patch`, `guard.threats`, `nodeOptimization=false` while `node_optimization` is false, and, with IRSA, the annotation `eks.amazonaws.com/role-arn`, and passes the token write-only. The apply waits up to 10 minutes for the agent, at least 2, and fails with Helm's error if the agent is not ready.
 
 ## Before you apply
 
@@ -41,6 +41,7 @@ That call plans the role, its Pod Identity association, node removal, read on it
 Before any change, the plan stops with the reason when:
 
 - the Guard registry is set with Guard off;
+- the Guard registry is set with Patch off;
 - the Guard registry is not an ECR registry;
 - the Guard registry is not one of `app_registries`;
 - the Guard registry is in another account than the cluster;
@@ -55,8 +56,10 @@ Before any change, the plan stops with the reason when:
 | `cluster_name` | string | | The EKS cluster's name. |
 | `connect_token` | string | `null` | The connect token from the Connect dialog. Sensitive and ephemeral. Needed when `chart_install` is true. |
 | `connect_token_revision` | number | `1` | Raise it by one with each new `connect_token`. |
+| `node_optimization` | bool | `true` | Installs live migration, which Node optimization uses to move a pod without a restart: the privileged DaemonSet `zoorik-lm-daemon` on each Linux node. `false` when Node optimization is off in the Connect dialog. |
 | `guard_enabled` | bool | `true` | Installs Guard and gives the role its registry rights. |
 | `guard_registry` | string | `null` | The registry Guard pushes patched images to, `<account>.dkr.ecr.<region>.amazonaws.com[/path]`. One of `app_registries`, in the cluster's account. |
+| `patch_enabled` | bool | `true` | With Guard, installs Patch, whose BuildKit runs privileged in `zoorik-guard`. `false` scans only, and needs `guard_registry` left out. |
 | `threats_enabled` | bool | `false` | Runs Threats with Guard: a sensor on each Linux node that shows an attack while it happens. |
 | `app_registries` | list(string) | `[]` | The ECR registries the apps pull from. |
 | `listing_registries` | list(string) | `[]` | The EKS add-on's AWS Marketplace ECR registry in the cluster's region, where its images and Guard's helpers come from. |
@@ -77,7 +80,7 @@ Before any change, the plan stops with the reason when:
 
 ## The chart version
 
-Each Zoorik release publishes a new patch version of this module whose `chart_version` default is that release's coral-agent chart, the one Zoorik runs in production. Taking a new module version upgrades the chart, so raise `connect_token_revision` with it. The values the module sets, `installedBy`, `guard.enabled` and `guard.threats`, need chart `20261224.162850.0` or later.
+Each Zoorik release publishes a new patch version of this module whose `chart_version` default is that release's coral-agent chart, the one Zoorik runs in production. Taking a new module version upgrades the chart, so raise `connect_token_revision` with it. The values the module sets, `installedBy`, `guard.enabled`, `guard.patch` and `guard.threats`, need chart `20261224.162850.0` or later. `node_optimization = false` sets `nodeOptimization`, which needs a chart newer than `20261228.155415.0`: an older chart refuses the value.
 
 ## The connect token
 
