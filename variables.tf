@@ -28,8 +28,22 @@ variable "connect_token_revision" {
   }
 }
 
+variable "node_optimization" {
+  description = "Installs live migration, which Node optimization uses to move a pod to another machine without a restart: the privileged DaemonSet zoorik-lm-daemon on each Linux node. Set false when Node optimization is off in the Connect dialog. The chart then leaves live migration out, and an upgrade removes it."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "guard_enabled" {
   description = "Installs Guard, which scans every running image for known vulnerabilities and patches their OS packages, and gives the agent's role its registry rights."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "patch_enabled" {
+  description = "With Guard, installs Patch, which rebuilds an image with fixed OS packages: its BuildKit runs privileged in namespace zoorik-guard. Set false to scan only. The chart then keeps zoorik-guard at the restricted Pod Security level."
   type        = bool
   default     = true
   nullable    = false
@@ -55,6 +69,11 @@ variable "guard_registry" {
   validation {
     condition     = var.guard_registry == null || var.guard_enabled
     error_message = "guard_registry is set and Guard is off: Guard pushes patched images only with guard_enabled = true, so turn Guard on or leave guard_registry out."
+  }
+
+  validation {
+    condition     = var.guard_registry == null || var.patch_enabled
+    error_message = "guard_registry is set and Patch is off: only Patch pushes patched images, so set patch_enabled = true or leave guard_registry out."
   }
 
   validation {

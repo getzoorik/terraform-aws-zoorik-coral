@@ -41,6 +41,16 @@ run "a_guard_registry_with_guard_off_stops_the_plan" {
   expect_failures = [var.guard_registry]
 }
 
+run "a_guard_registry_with_patch_off_stops_the_plan" {
+  command = plan
+
+  variables {
+    patch_enabled = false
+  }
+
+  expect_failures = [var.guard_registry]
+}
+
 run "an_irsa_issuer_with_a_trailing_slash_stops_the_plan" {
   command = plan
 
