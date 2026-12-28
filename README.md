@@ -140,4 +140,4 @@ Run `zoorikctl cluster disconnect --kube-context <context>`, then `terraform des
 ---
 
 <p align="center"><sub><a href="https://zoorik.com">zoorik.com</a> · <a href="https://zoorik.com/docs">Docs</a> · <a href="https://zoorik.com/security">Security</a> · <a href="https://github.com/getzoorik">Zoorik on GitHub</a></sub></p>
-<p align="center"><sub>The Zoorik, Coral and Amoeba names and logos belong to Zoorik Private Limited.</sub></p>
+<p align="center"><sub>The Zoorik name and logo belong to Zoorik Private Limited.</sub></p>
